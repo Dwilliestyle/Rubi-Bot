@@ -11,14 +11,8 @@ find_package(nav_msgs REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(tf2 REQUIRED)
 
-include_directories(include)
-
 ament_python_install_package(${PROJECT_NAME})
 
-install(
-  DIRECTORY include
-  DESTINATION include
-)
 
 install(
   DIRECTORY launch config
