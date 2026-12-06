@@ -1,0 +1,9 @@
+<library path="rubibot_firmware">
+  <class name="rubibot_firmware/RubiInterface" type="rubibot_firmware::RubiInterface"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      Differential-drive SystemInterface for Rubibot: talks to the
+      onboard microcontroller over a serial line.
+    </description>
+  </class>
+</library>

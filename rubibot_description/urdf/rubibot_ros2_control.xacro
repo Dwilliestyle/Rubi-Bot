@@ -1,0 +1,34 @@
+<robot name="rubibot">
+  <ros2_control name="RobotSystem" type="system">
+    <!--
+       Real robot: RubibotInterface talking to the Arduino Nano over serial 
+    -->
+    <hardware>
+      <plugin>rubibot_firmware/RubiInterface</plugin>
+      <param name="device">/dev/arduino</param>
+      <param name="ticks_per_rev">623</param>  <!-- replace with your measured count -->
+      <param name="baud_rate">115200</param>
+      <param name="timeout_ms">5</param>
+    </hardware>
+
+    <joint name="wheel_right_joint">
+
+      <command_interface name="velocity">
+        <param name="min">-1</param>
+        <param name="max">1</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="wheel_left_joint">
+
+      <command_interface name="velocity">
+        <param name="min">-1</param>
+        <param name="max">1</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+</robot>
