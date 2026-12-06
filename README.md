@@ -2,7 +2,7 @@
 
 A differential-drive ROS 2 robot built on a Bumperbot-style chassis. It runs **ROS 2 Jazzy** on **Ubuntu 24.04** on a Raspberry Pi, and an Arduino handles motor control and wheel encoders.
 
-![Rubi-Bot](images/rubibot.jpg)
+![Rubi-Bot](images/Rubibot.jpg)
 
 > **Status:** Bare bones. The robot drives under teleop with encoder feedback. Lidar, ToF sensors and a camera are being added.
 
