@@ -18,6 +18,23 @@ from tf_transformations import quaternion_from_euler
 LEFT_JOINT = "wheel_left_joint"
 RIGHT_JOINT = "wheel_right_joint"
 CMD_TIMEOUT = 1.0  # seconds
+CONTROL_PERIOD = 0.02  # seconds (50 Hz)
+MAX_LINEAR = 0.5       # m/s
+MAX_ANGULAR = 2.0      # rad/s
+LINEAR_ACCEL = 0.5     # m/s^2, speeding up
+LINEAR_DECEL = 0.8     # m/s^2, slowing down
+ANGULAR_ACCEL = 2.0    # rad/s^2, both ways
+
+
+def clamp(value, limit):
+    return max(-limit, min(limit, value))
+
+
+def ramp(current, target, accel, decel):
+    # Move current toward target by at most one step
+    speeding_up = current * target >= 0.0 and abs(target) > abs(current)
+    step = (accel if speeding_up else decel) * CONTROL_PERIOD
+    return current + clamp(target - current, step)
 
 
 class DiffController(Node):
@@ -66,30 +83,41 @@ class DiffController(Node):
             TwistStamped, "diff_drive_controller/cmd_vel", self.velCallback, 10)
         self.joint_sub_ = self.create_subscription(
             JointState, "joint_states", self.jointCallback, 10)
-        self.watchdog_ = self.create_timer(0.1, self.watchdogCallback)
+        self.target_v_ = 0.0
+        self.target_w_ = 0.0
+        self.current_v_ = 0.0
+        self.current_w_ = 0.0
+        self.control_timer_ = self.create_timer(CONTROL_PERIOD, self.controlCallback)
 
     def velCallback(self, msg):
+        # Only store the target; controlCallback moves toward it
+        self.target_v_ = clamp(msg.twist.linear.x, MAX_LINEAR)
+        self.target_w_ = clamp(msg.twist.angular.z, MAX_ANGULAR)
+        self.last_cmd_time_ = self.get_clock().now()
+
+    def controlCallback(self):
+        # If commands stop arriving, ramp down to a stop
+        if self.last_cmd_time_ is not None:
+            elapsed = (self.get_clock().now() - self.last_cmd_time_).nanoseconds / S_TO_NS
+            if elapsed > CMD_TIMEOUT:
+                self.target_v_ = 0.0
+                self.target_w_ = 0.0
+                self.last_cmd_time_ = None
+
+        self.current_v_ = ramp(
+            self.current_v_, self.target_v_, LINEAR_ACCEL, LINEAR_DECEL)
+        self.current_w_ = ramp(
+            self.current_w_, self.target_w_, ANGULAR_ACCEL, ANGULAR_ACCEL)
+
         # Given v and w, calculate the velocities of the wheels
-        robot_speed = np.array([[msg.twist.linear.x],
-                                [msg.twist.angular.z]])
+        robot_speed = np.array([[self.current_v_],
+                                [self.current_w_]])
         wheel_speed = np.matmul(np.linalg.inv(self.speed_conversion_), robot_speed)
 
         # wheel_speed is [right, left]; the controller expects [left, right]
         wheel_speed_msg = Float64MultiArray()
         wheel_speed_msg.data = [float(wheel_speed[1, 0]), float(wheel_speed[0, 0])]
         self.wheel_cmd_pub_.publish(wheel_speed_msg)
-        self.last_cmd_time_ = self.get_clock().now()
-
-    def watchdogCallback(self):
-        # Stop the wheels if commands stop arriving
-        if self.last_cmd_time_ is None:
-            return
-        elapsed = (self.get_clock().now() - self.last_cmd_time_).nanoseconds / S_TO_NS
-        if elapsed > CMD_TIMEOUT:
-            stop_msg = Float64MultiArray()
-            stop_msg.data = [0.0, 0.0]
-            self.wheel_cmd_pub_.publish(stop_msg)
-            self.last_cmd_time_ = None
 
     def jointCallback(self, msg):
         # Given the wheel positions, calculate the robot velocity and pose
