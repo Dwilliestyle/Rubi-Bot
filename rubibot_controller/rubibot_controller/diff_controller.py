@@ -7,7 +7,7 @@ import rclpy
 from rclpy.constants import S_TO_NS
 from rclpy.node import Node
 from rclpy.time import Time
-from geometry_msgs.msg import TransformStamped, Twist
+from geometry_msgs.msg import TransformStamped, TwistStamped
 from nav_msgs.msg import Odometry
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
@@ -17,7 +17,7 @@ from tf_transformations import quaternion_from_euler
 # Must match the joint names in the Rubibot URDF
 LEFT_JOINT = "wheel_left_joint"
 RIGHT_JOINT = "wheel_right_joint"
-CMD_TIMEOUT = 0.5  # seconds
+CMD_TIMEOUT = 1.0  # seconds
 
 
 class DiffController(Node):
@@ -63,15 +63,15 @@ class DiffController(Node):
         self.odom_pub_ = self.create_publisher(
             Odometry, "rubibot_controller/odom", 10)
         self.vel_sub_ = self.create_subscription(
-            Twist, "rubibot_controller/cmd_vel_unstamped", self.velCallback, 10)
+            TwistStamped, "diff_drive_controller/cmd_vel", self.velCallback, 10)
         self.joint_sub_ = self.create_subscription(
             JointState, "joint_states", self.jointCallback, 10)
         self.watchdog_ = self.create_timer(0.1, self.watchdogCallback)
 
     def velCallback(self, msg):
         # Given v and w, calculate the velocities of the wheels
-        robot_speed = np.array([[msg.linear.x],
-                                [msg.angular.z]])
+        robot_speed = np.array([[msg.twist.linear.x],
+                                [msg.twist.angular.z]])
         wheel_speed = np.matmul(np.linalg.inv(self.speed_conversion_), robot_speed)
 
         # wheel_speed is [right, left]; the controller expects [left, right]
