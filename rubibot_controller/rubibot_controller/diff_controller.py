@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import rclpy#!/usr/bin/env python3
+
 import rclpy
 from rclpy.node import Node
 from rclpy.constants import S_TO_NS
