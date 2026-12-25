@@ -9,6 +9,17 @@ controller_manager:
     diff_drive_controller:
       type: diff_drive_controller/DiffDriveController
 
+    simple_velocity_controller:
+      type: velocity_controllers/JointGroupVelocityController
+
+
+# Used by diff_controller.py. Order must stay left, then right.
+simple_velocity_controller:
+  ros__parameters:
+    joints:
+      - wheel_left_joint
+      - wheel_right_joint
+
 
 diff_drive_controller:
   ros__parameters:
@@ -44,21 +55,14 @@ diff_drive_controller:
     # Command timeout
     cmd_vel_timeout: 1.0
 
-    # ROS 2 Jazzy command interface
-    use_stamped_vel: false
-
     # Velocity limits
-    linear.x.has_velocity_limits: true
     linear.x.max_velocity: 0.5
     linear.x.min_velocity: -0.5
-    linear.x.has_acceleration_limits: true
     linear.x.max_acceleration: 0.5
     linear.x.min_acceleration: -0.8
 
-    angular.z.has_velocity_limits: true
     angular.z.max_velocity: 2.0
     angular.z.min_velocity: -2.0
-    angular.z.has_acceleration_limits: true
     angular.z.max_acceleration: 2.0
     angular.z.min_acceleration: -2.0
 
